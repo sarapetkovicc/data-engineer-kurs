@@ -1,0 +1,112 @@
+version: 2
+
+models:
+  - name: fact_dostave
+    columns: 
+     - name: delivery_id
+       data_tests:
+         - unique
+         - not_null
+     - name: payment_type
+       data_tests:
+         - accepted_values:
+             arguments:
+               values: ["1", "2", "3"]
+     - name: kasni
+       data_tests:
+         - accepted_values:
+             arguments:
+               values: [0, 1]
+               quote: false
+  - name: dim_zona
+    columns: 
+     - name: zona_key
+       data_tests:
+         - unique
+         - not_null
+  - name: dim_kurirska_sluzba
+    columns: 
+     - name: sluzba_key
+       data_tests:
+         - unique
+         - not_null
+  - name: fact_mesecne_dostave_po_zoni
+    description: >
+      Jedan red predstavlja jednu kombinaciju meseca i zone.
+      Model je incremental, pri prvom pokretanju obrađuje
+      sve podatke, a pri narednim pokretanjima poslednji
+      i nove mesece. Postojeće kombinacije meseca i zone
+      se ažuriraju, a nove se dodaju bez duplikata.
+    columns:
+      - name: mesec_key
+        description: "Mesec dostave u formatu YYYY-MM."
+      - name: zona_key
+        description: "Identifikator zone preuzimanja."
+      - name: broj_dostava
+        description: "Ukupan broj dostava po mesecu i zoni."
+      - name: ukupna_udaljenost_km
+        description: "Ukupna pređena udaljenost u kilometrima."
+      - name: prosecna_udaljenost_km
+        description: "Prosečna udaljenost u kilometrima, zaokružena na dve decimale."
+  - name: agg_dostave_po_nacinu_placanja
+    description: "Jedan red predstavlja jedan način plaćanja. Model je materijalizovan kao view."
+    columns:
+      - name: payment_type
+        description: "Identifikator načina plaćanja."
+      - name: broj_dostava
+        description: "Ukupan broj dostava po načinu plaćanja."
+      - name: ukupna_vrednost
+        description: "Ukupna vrednost porudžbina u novčanim jedinicama."
+      - name: prosecna_vrednost_dostave
+        description: "Prosečna vrednost porudžbine u novčanim jedinicama."
+      - name: procenat_u_ukupnom_broju
+        description: "Udeo dostava u ukupnom broju dostava, izražen u procentima."
+  - name: agg_vrednost_po_sluzbi
+    description: "Jedan red predstavlja jednu kurirsku službu."
+    columns:
+      - name: naziv
+        description: "Naziv kurirske službe."
+      - name: broj_dostava
+        description: "Ukupan broj dostava kurirske službe."
+      - name: ukupno_naplaceno
+        description: "Ukupan iznos naplaćen za dostave u novčanim jedinicama."
+      - name: zona_1
+        description: "Broj dostava u zoni 1."
+      - name: zona_2
+        description: "Broj dostava u zoni 2."
+      - name: zona_3
+        description: "Broj dostava u zoni 3."
+  - name: agg_dostave_po_zoni
+    description: >
+      Jedan red predstavlja jednu zonu preuzimanja.
+      U zavisnosti od promenljive samo_skupi_paketi,
+      model prikazuje sve dostave ili samo dostave
+      čija je vrednost porudžbine veća od 1000.
+    columns:
+      - name: zona_key
+        description: "Identifikator zone preuzimanja."
+      - name: broj_dostava
+        description: "Ukupan broj dostava koje ispunjavaju uslov."
+      - name: prosecna_vrednost_dostave
+        description: "Prosečna vrednost porudžbine u novčanim jedinicama."
+      - name: prosecno_trajanje_min
+        description: "Prosečno trajanje dostave u minutima."
+  - name: fact_dnevni_pregled_po_nacinu_placanja
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat(datum_key, '-', payment_type)"
+    columns:
+      - name: datum_key
+        data_tests:
+          - not_null
+      - name: payment_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["1", "2", "3"]
+       
+      
+         
+         
